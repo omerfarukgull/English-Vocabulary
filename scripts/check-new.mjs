@@ -19,7 +19,7 @@ for (const f of files) {
       if (p.length !== 8) bad.push(`${p.length} alan`);
       else {
         if (!/^\/.+\/$/.test(p[2])) bad.push('IPA');
-        if (!['A1', 'A2', 'B1', 'B2'].includes(p[6])) bad.push('seviye ' + p[6]);
+        if (!['A1', 'A2', 'B1', 'B2', 'C1'].includes(p[6])) bad.push('seviye ' + p[6]);
         if (!p[4].toLowerCase().includes(p[0].toLowerCase().split(' ')[0].slice(0, 3))) bad.push('örnekte kelime yok');
         if (!p[1] || !p[3] || !p[5]) bad.push('boş alan');
       }
