@@ -1,6 +1,6 @@
 import { mdiArrowLeft, mdiArrowRight, mdiCheckCircle, mdiClose } from '@mdi/js';
 import { useState } from 'react';
-import { Icon, ProgressBar, WordCard } from '../components/ui';
+import { Icon, Segments, WordCard } from '../components/ui';
 import { WORD_BY_ID } from '../lib/data';
 import { formatDayLong } from '../lib/date';
 import type { LearnedDay } from '../lib/store';
@@ -31,7 +31,7 @@ export default function Replay({ day, onExit, onTest }: { day: LearnedDay; onExi
     <div className="screen learn">
       <div className="row between"><h1>{title}</h1><button className="icon-btn" onClick={onExit} aria-label={t('Kapat')}><Icon path={mdiClose} /></button></div>
       <div className="row between muted small"><span>{formatDayLong(day.date)}</span><span>{i + 1} / {ids.length}</span></div>
-      <ProgressBar value={(i + 1) / ids.length} label={t('Gün tekrarı')} />
+      <Segments total={ids.length} done={i} label={t('Gün tekrarı')} />
       <div className="fade" key={w.id}><WordCard word={w} autoplay /></div>
       <div className="row gap bottom-actions">
         <button className="btn" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} aria-label={t('Önceki kelime')}><Icon path={mdiArrowLeft} size={20} /></button>

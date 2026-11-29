@@ -1,4 +1,4 @@
-import { mdiFire } from '@mdi/js';
+import { mdiFire, mdiBookOpenVariant, mdiEyeOutline, mdiStarFourPoints, mdiRepeat, mdiBullseyeArrow, mdiCloseCircleOutline } from '@mdi/js';
 import { Icon, ProgressBar } from '../components/ui';
 import { CATEGORIES, WORD_BY_ID, catName } from '../lib/data';
 import { t } from '../lib/i18n';
@@ -30,21 +30,28 @@ export default function Stats() {
   const week = (offset: number) => Array.from({ length: 7 }, (_, i) => s.days[addDays(today, offset - i)]).reduce((a, d) => ({ n: a.n + (d?.newWords ?? 0), r: a.r + (d?.reviews ?? 0), active: a.active + (d && (d.newWords || d.reviews) ? 1 : 0) }), { n: 0, r: 0, active: 0 });
   const thisW = week(0), lastW = week(-7);
 
+  // GitHub tarzı aktivite ısı haritası: sütun = hafta (Pzt..Paz), son sütun bu hafta
+  const todayIdx = (new Date().getDay() + 6) % 7; // Pzt = 0
+  const start = addDays(today, -todayIdx - (HEAT_WEEKS - 1) * 7);
+  const heatRaw = Array.from({ length: HEAT_WEEKS * 7 }, (_, i) => { const k = addDays(start, i); const d = s.days[k]; const n = d?.newWords ?? 0, r = d?.reviews ?? 0; return { k, n, r, v: n + r, future: k > today }; });
+  const hmax = Math.max(1, ...heatRaw.map(h => h.v));
+  const heat = heatRaw.map(h => ({ ...h, lvl: h.v === 0 ? 0 : Math.min(4, Math.ceil(h.v / hmax * 4)) }));
+
   return (
     <div className="screen">
       <h1>{t('İstatistik')}</h1>
       <section className="grid2">
-        <Tile n={learned} l={t('Öğrenilen toplam')} />
-        <Tile n={prog.length} l={t('Karşılaşılan kelime')} />
-        <Tile n={todayNewCount(s)} l={t('Bugün öğrenilen')} />
-        <Tile n={dueIds(s).length} l={t('Tekrar bekleyen')} />
-        <Tile n={acc === null ? '–' : `%${acc}`} l={t('Doğru cevap oranı')} />
-        <Tile n={wrong} l={t('Yanlış cevap')} />
+        <Tile n={learned} l={t('Öğrenilen toplam')} icon={mdiBookOpenVariant} c="violet" />
+        <Tile n={prog.length} l={t('Karşılaşılan kelime')} icon={mdiEyeOutline} c="blue" />
+        <Tile n={todayNewCount(s)} l={t('Bugün öğrenilen')} icon={mdiStarFourPoints} c="violet" />
+        <Tile n={dueIds(s).length} l={t('Tekrar bekleyen')} icon={mdiRepeat} c="orange" />
+        <Tile n={acc === null ? '–' : `%${acc}`} l={t('Doğru cevap oranı')} icon={mdiBullseyeArrow} c="green" />
+        <Tile n={wrong} l={t('Yanlış cevap')} icon={mdiCloseCircleOutline} c="red" />
       </section>
 
       <section className="card">
         <h2>{t('Öğrenme serisi')}</h2>
-        <div className="row gap center-v"><Icon path={mdiFire} size={32} className="fire" /><div><b className="big">{t('{n} gün', { n: st.current })}</b><div className="muted small">{t('En uzun seri: {n} gün', { n: st.best })}</div></div></div>
+        <div className="row gap center-v"><span className="st-ic orange big-ic"><Icon path={mdiFire} size={30} /></span><div><b className="big">{t('{n} gün', { n: st.current })}</b><div className="muted small">{t('En uzun seri: {n} gün', { n: st.best })}</div></div></div>
       </section>
 
       <section className="card">
@@ -55,14 +62,20 @@ export default function Stats() {
             const hn = n / max * 100, hr = r / max * 100; const x = i * 20 + 3;
             return <g key={k}>
               <title>{t('{k}: {n} yeni, {r} tekrar', { k, n, r })}</title>
-              <rect x={x} y={110 - hn} width={14} height={hn} rx={2} className="bar-new" />
-              <rect x={x} y={110 - hn - hr} width={14} height={hr} rx={2} className="bar-rev" />
+              <rect x={x} y={110 - hn - hr} width={14} height={hn + hr} rx={4} className="bar-track" />
+              <rect x={x} y={110 - hn} width={14} height={hn} rx={hn > 4 ? 4 : 1} className={i === 13 ? 'bar-new today' : 'bar-new'} />
               {(i % 2 === 1 || i === 13) && <text x={x + 7} y={124} textAnchor="middle" className="axis">{i === 13 ? t('Bugün') : formatDayShort(k)}</text>}
             </g>;
           })}
           <line x1="0" x2="280" y1="110.5" y2="110.5" className="baseline" />
         </svg>
         <div className="legend"><span><i className="sw new" />{t('Yeni kelime')}</span><span><i className="sw rev" />{t('Tekrar (cevap)')}</span><span className="muted">{t('en yüksek: {n}', { n: max })}</span></div>
+      </section>
+
+      <section className="card">
+        <div className="row between"><h2>{t('Aktivite')}</h2><span className="muted small">{t('Son {n} hafta', { n: HEAT_WEEKS })}</span></div>
+        <div className="heat" role="img" aria-label={t('Aktivite')}>{heat.map(h => <i key={h.k} className={h.future ? 'h-none' : `h${h.lvl}`} title={h.future ? undefined : t('{k}: {n} yeni, {r} tekrar', { k: h.k, n: h.n, r: h.r })} />)}</div>
+        <div className="heat-legend muted small">{t('Az')} <i className="h1" /><i className="h2" /><i className="h3" /><i className="h4" /> {t('Çok')}</div>
       </section>
 
       <section className="card">
@@ -93,4 +106,5 @@ export default function Stats() {
     </div>
   );
 }
-function Tile({ n, l }: { n: number | string; l: string }) { return <div className="tile"><b>{n}</b><span>{l}</span></div>; }
+const HEAT_WEEKS = 18;
+function Tile({ n, l, icon, c }: { n: number | string; l: string; icon: string; c: string }) { return <div className="tile"><span className={`st-ic ${c}`}><Icon path={icon} size={20} /></span><b>{n}</b><span>{l}</span></div>; }

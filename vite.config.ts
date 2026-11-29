@@ -19,8 +19,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f5f6f8',
-        theme_color: '#3b5bdb',
+        background_color: '#f5f4fa',
+        theme_color: '#5b47f5',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -28,7 +28,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,json,ico,txt}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,json,ico,txt,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024, // 10.000+ kelimelik sözlük tek pakette; çevrimdışı için önbelleğe alınmalı

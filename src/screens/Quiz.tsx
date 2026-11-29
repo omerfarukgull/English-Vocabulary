@@ -1,4 +1,4 @@
-import { mdiCheckCircle, mdiCloseCircle, mdiVolumeHigh, mdiTortoise, mdiArrowRight, mdiTrophyOutline } from '@mdi/js';
+import { mdiCheckBold, mdiClose, mdiVolumeHigh, mdiTortoise, mdiArrowRight, mdiTrophyOutline } from '@mdi/js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, ProgressBar, WordCard, WordImage } from '../components/ui';
 import { WORD_BY_ID, capEn, capTr } from '../lib/data';
@@ -92,8 +92,12 @@ export default function Quiz({ config, onExit }: { config: SessionConfig; onExit
   const isChoice = q.mode === 'en-tr' || q.mode === 'img-choice' || q.mode === 'listen';
   return (
     <div className="screen quiz">
-      <div className="row between"><button className="btn ghost small" onClick={onExit}>{t('Bitir')}</button><span className="muted small">{t(MODE_LABELS[q.mode])}</span><span className="muted small">{i + 1} / {queue.length}</span></div>
-      <ProgressBar value={i / queue.length} label={t('Test ilerlemesi')} />
+      <div className="quiz-top">
+        <button className="icon-btn" onClick={onExit} aria-label={t('Bitir')} title={t('Bitir')}><Icon path={mdiClose} size={24} /></button>
+        <ProgressBar value={i / queue.length} label={t('Test ilerlemesi')} />
+        <span className="count">{i + 1}/{queue.length}</span>
+      </div>
+      <div className="q-mode">{t(MODE_LABELS[q.mode])}</div>
       <div className="fade q-body" key={i}>
         <Prompt q={q} />
         {isChoice
@@ -103,7 +107,7 @@ export default function Quiz({ config, onExit }: { config: SessionConfig; onExit
       {answer && (
         <div className={`feedback ${answer.check === 'wrong' ? 'bad' : answer.check === 'typo' ? 'almost' : 'good'}`}>
           <div className="fb-head">
-            <Icon path={answer.check === 'wrong' ? mdiCloseCircle : mdiCheckCircle} size={26} />
+            <span className="fb-ic"><Icon path={answer.check === 'wrong' ? mdiClose : mdiCheckBold} size={22} /></span>
             <b>{answer.check === 'correct' ? t('Doğru!') : answer.check === 'typo' ? t('Neredeyse doğru! Küçük bir yazım hatası var.') : t('Yanlış, sorun değil.')}</b>
           </div>
           {answer.check === 'typo' && <p className="fb-line typo-line">{t('Senin yazdığın:')} <s>{answer.typed}</s> · {t('Doğru yazımı:')} <b>{capEn(word.en)}</b><br /><span className="muted small">{t('Tam doğru sayılmadı; kelime yarın yeniden sorulacak.')}</span></p>}
@@ -138,10 +142,11 @@ function Choices({ q, answer, onPick }: { q: Question; answer: { picked?: string
   const showTr = q.mode === 'en-tr';
   return (
     <div className="choices">
-      {q.options!.map(id => {
+      {q.options!.map((id, n) => {
         const w = WORD_BY_ID[id];
         const cls = answer ? (id === q.id ? 'right' : id === answer.picked ? 'wrongpick' : 'dim') : '';
-        return <button key={id} className={`choice ${cls}`} disabled={!!answer} onClick={() => onPick(id)}>{showTr ? capTr(w.tr) : capEn(w.en)}</button>;
+        const key = cls === 'right' ? <Icon path={mdiCheckBold} size={16} /> : cls === 'wrongpick' ? <Icon path={mdiClose} size={16} /> : 'ABCDEF'[n];
+        return <button key={id} className={`choice ${cls}`} disabled={!!answer} onClick={() => onPick(id)}><span className="ck">{key}</span><span>{showTr ? capTr(w.tr) : capEn(w.en)}</span></button>;
       })}
     </div>
   );

@@ -198,4 +198,5 @@ export const EN: Record<string, Entry> = {
   'Bugün kelime öğrendikten sonra açılır': 'Unlocks after you learn words today',
   'Haftalık genel testi çöz': 'Take the weekly general test', 'Haftada bir zorunlu': 'Required once a week',
   'Kalıcı olması için şimdi bugünün kelimeleriyle {n} soruluk testi çöz.': v => `To make them stick, take the ${pl(v.n, 'question')} test on today's words now.`,
+  'En uzun seri': 'Best streak', 'Türkçesi': 'Turkish', 'Aktivite': 'Activity', 'Son {n} hafta': v => `Last ${v.n} weeks`, 'Az': 'Less', 'Çok': 'More',
 };
