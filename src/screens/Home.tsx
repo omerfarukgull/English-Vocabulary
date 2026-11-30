@@ -1,10 +1,10 @@
 import { mdiCogOutline, mdiFire, mdiCheckBold, mdiCards, mdiRepeat, mdiClipboardCheckOutline, mdiTrophyOutline, mdiBellRingOutline, mdiPlayCircleOutline, mdiCalendarMonthOutline, mdiPlay, mdiChevronRight } from '@mdi/js';
-import { FocusPicker, Icon, ProgressRing } from '../components/ui';
+import { CAT_HUE, FocusPicker, Icon, ProgressRing, WordImage } from '../components/ui';
 import { addDays, dayKey, formatDayShort } from '../lib/date';
 import { reminderDue } from '../lib/reminder';
 import { dueIds, generalStatus, setFocusCat, streak, todayNewCount, useApp } from '../lib/store';
 import GeneralTestCard from '../components/GeneralTest';
-import { catName } from '../lib/data';
+import { CATEGORIES, catName, ICONS, WORDS, type Word } from '../lib/data';
 import { locale, t } from '../lib/i18n';
 import type { Tab } from '../App';
 
@@ -26,6 +26,7 @@ export default function Home({ go, openSettings, startTest, startGeneral, replay
   const dateStr = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
   const week = Array.from({ length: 7 }, (_, i) => { const k = addDays(dayKey(), i - 6); const d = s.days[k]; return { k, on: !!d && (d.newWords > 0 || d.reviews > 0), today: i === 6 }; });
+  const catCards = categoryCards(s.progress, s.settings.focusCat);
   const stepsDone = [goalDone, due === 0 && seen > 0, testDone].filter(Boolean).length;
 
   return (
@@ -93,6 +94,19 @@ export default function Home({ go, openSettings, startTest, startGeneral, replay
         {allDone && seen > 0 && <p className="success-msg">{t('Bugünlük her şey tamam. Yarın görüşmek üzere!')}</p>}
       </section>
 
+      <section>
+        <div className="row between sec-head"><h2>{t('Kategoriler')}</h2><span className="muted small">{t('Dokun ve o konudan öğren')}</span></div>
+        <div className="cats">{catCards.map(c => (
+          <button key={c.id} className={`cat${c.id === s.settings.focusCat ? ' on' : ''}`} style={{ ['--h' as string]: CAT_HUE[c.id] ?? 210 } as React.CSSProperties}
+            onClick={() => { setFocusCat(c.id); go('learn'); }}>
+            {c.rep ? <WordImage word={c.rep} size={44} hideLabel /> : <span className="cat-ph" />}
+            <b>{catName(c.id)}</b>
+            <span className="small">{c.seen} / {c.total}</span>
+            <span className="mini-bar"><i style={{ width: `${c.pct}%` }} /></span>
+          </button>))}
+        </div>
+      </section>
+
       <section className="stat-row">
         <div className="mini"><b>{reviewsToday}</b><span>{t('Bugünkü tekrar')}</span></div>
         <div className="mini"><b>{total}</b><span>{t('Öğrenilen toplam')}</span></div>
@@ -116,6 +130,25 @@ export default function Home({ go, openSettings, startTest, startGeneral, replay
       </section>
 
       {!gen.due && <GeneralTestCard onStart={startGeneral} />}
+
+      <section className="quick">
+        <button className="btn primary" onClick={() => go('learn')}>{t('Yeni kelime öğren')}</button>
+        <button className="btn" onClick={() => go('review')} disabled={seen === 0}>{t('Tekrar yap')}</button>
+        <button className="btn" onClick={startTest} disabled={learnedToday === 0}>{t('Günün testi')}</button>
+      </section>
     </div>
   );
+}
+
+/** Kategori kartları: seçili kategori önce, sonra en çok ilerlenenler. */
+function categoryCards(progress: Record<string, unknown>, focus: string) {
+  const by = new Map<string, { total: number; seen: number; rep?: Word }>();
+  for (const w of WORDS) {
+    const e = by.get(w.cat) ?? { total: 0, seen: 0 };
+    e.total++; if (progress[w.id]) e.seen++;
+    if (!e.rep && ICONS[w.id]) e.rep = w;
+    by.set(w.cat, e);
+  }
+  return CATEGORIES.filter(c => by.has(c.id)).map(c => { const e = by.get(c.id)!; return { id: c.id, ...e, pct: Math.round(e.seen / e.total * 100) }; })
+    .sort((a, b) => (b.id === focus ? 1 : 0) - (a.id === focus ? 1 : 0) || b.pct - a.pct);
 }

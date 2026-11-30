@@ -330,3 +330,26 @@ select { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; border: 1
 .sheet { border-radius: 26px 26px 0 0; }
 .dialog { border-radius: 22px; }
 .todo li .btn.small { padding: 6px 12px; font-size: .84rem; white-space: nowrap; flex: none; }
+/* ana sayfa: kategori kartları */
+.cats { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px 6px; scroll-snap-type: x proximity; }
+.cats::-webkit-scrollbar { display: none; }
+.cat { --h: 210; flex: none; width: 132px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; border-radius: 20px; border: 2px solid transparent; cursor: pointer; text-align: left; background: hsl(var(--h) var(--img-s) var(--img-l)); color: var(--text); }
+.cat.on { border-color: hsl(var(--h) 55% var(--img-ink-l)); }
+.cat .word-img { background: transparent; color: hsl(var(--h) 55% var(--img-ink-l)); margin: -4px 0 6px -6px; }
+.cat-ph { width: 44px; height: 44px; margin-bottom: 6px; }
+.cat b { font-size: .9rem; line-height: 1.2; min-height: 2.4em; }
+.cat .small { color: var(--muted); font-weight: 600; }
+.cat .mini-bar { width: 100%; background: hsl(var(--h) var(--img-s) var(--img-l2)); } .cat .mini-bar i { background: hsl(var(--h) 55% var(--img-ink-l)); }
+/* ana sayfa: hızlı düğmeler */
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quick .btn:first-child { grid-column: 1 / -1; }
+.quick .btn { padding: 10px 6px; font-size: .9rem; }
+/* istatistik: dönem seçici ve ustalık çubuğu */
+.seg.seg-sm { padding: 3px; gap: 2px; border-radius: 12px; } .seg.seg-sm button { min-height: 34px; padding: 0 12px; font-size: .82rem; border-radius: 9px; flex: none; }
+.chart-head h2 { margin: 0; } .chart-head { margin-bottom: 8px; }
+.mastery { display: flex; gap: 3px; height: 14px; margin: 4px 0 14px; } .mastery i { border-radius: 4px; min-width: 4px; }
+.m-learned { background: var(--good); } .m-learning { background: var(--accent); } .m-hard { background: var(--bad); } .m-new { background: var(--surface-2); }
+.m-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: .85rem; color: var(--muted); }
+.m-legend span { display: flex; align-items: center; gap: 6px; } .m-legend b { margin-left: auto; color: var(--text); }
+.m-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.m-legend i.m-new { outline: 1px solid var(--line); }

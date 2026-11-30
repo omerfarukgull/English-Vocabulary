@@ -1,8 +1,9 @@
 import { mdiFire, mdiBookOpenVariant, mdiEyeOutline, mdiStarFourPoints, mdiRepeat, mdiBullseyeArrow, mdiCloseCircleOutline } from '@mdi/js';
 import { Icon, ProgressBar } from '../components/ui';
-import { CATEGORIES, WORD_BY_ID, catName } from '../lib/data';
-import { t } from '../lib/i18n';
-import { addDays, dayKey, formatDayShort } from '../lib/date';
+import { useState } from 'react';
+import { CATEGORIES, WORDS, WORD_BY_ID, catName } from '../lib/data';
+import { locale, t } from '../lib/i18n';
+import { addDays, dayKey, formatDayMonth, formatDayShort } from '../lib/date';
 import { dueIds, streak, todayNewCount, useApp } from '../lib/store';
 
 export default function Stats() {
@@ -11,6 +12,10 @@ export default function Stats() {
   const learned = prog.filter(([, p]) => p.status === 'learned').length;
   const learning = prog.filter(([, p]) => p.status === 'learning').length;
   const hard = prog.filter(([, p]) => p.status === 'hard').length;
+  const mastery = [
+    { c: 'learned', l: t('Öğrenildi'), n: learned }, { c: 'learning', l: t('Öğreniliyor'), n: learning },
+    { c: 'hard', l: t('Zorlanıyorum'), n: hard }, { c: 'new', l: t('Henüz görülmedi'), n: Math.max(0, WORDS.length - prog.length) },
+  ];
   const days = Object.values(s.days);
   const correct = days.reduce((a, d) => a + d.correct, 0);
   const wrong = days.reduce((a, d) => a + d.wrong, 0);
@@ -25,8 +30,21 @@ export default function Stats() {
     return { c, cr, wr, rate: cr + wr ? wr / (cr + wr) : 0 };
   }).filter(x => x.cr + x.wr >= 3 && x.wr > 0).sort((a, b) => b.rate - a.rate).slice(0, 3);
 
-  const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
-  const max = Math.max(1, ...last14.map(k => (s.days[k]?.newWords ?? 0) + (s.days[k]?.reviews ?? 0)));
+  const [period, setPeriod] = useState<Period>('week');
+  const sumDays = (from: string, len: number) => Array.from({ length: len }, (_, i) => s.days[addDays(from, i)]).reduce((a, d) => ({ n: a.n + (d?.newWords ?? 0), r: a.r + (d?.reviews ?? 0) }), { n: 0, r: 0 });
+  let buckets: { k: string; label: string; n: number; r: number }[];
+  if (period === 'all') {
+    const first = Object.keys(s.days).filter(k => s.days[k].newWords || s.days[k].reviews).sort()[0] ?? today;
+    const weeks = Math.min(26, Math.max(4, Math.ceil((daysBetween(first, today) + 1) / 7)));
+    buckets = Array.from({ length: weeks }, (_, i) => { const from = addDays(today, -7 * (weeks - i) + 1); return { k: from, label: formatDayMonth(from), ...sumDays(from, 7) }; });
+  } else {
+    const len = period === 'week' ? 7 : 30;
+    buckets = Array.from({ length: len }, (_, i) => { const k = addDays(today, i - len + 1); return { k, label: i === len - 1 ? t('Bugün') : period === 'week' ? formatDayShort(k) : String(Number(k.slice(8))), ...sumDays(k, 1) }; });
+  }
+  const max = Math.max(1, ...buckets.map(b => b.n + b.r));
+  const sumN = buckets.reduce((a, b) => a + b.n, 0), sumR = buckets.reduce((a, b) => a + b.r, 0);
+  const slot = 280 / buckets.length, bw = Math.min(26, slot * 0.68);
+  const labelEvery = period === 'week' ? 1 : period === 'month' ? 5 : Math.ceil(buckets.length / 6);
   const week = (offset: number) => Array.from({ length: 7 }, (_, i) => s.days[addDays(today, offset - i)]).reduce((a, d) => ({ n: a.n + (d?.newWords ?? 0), r: a.r + (d?.reviews ?? 0), active: a.active + (d && (d.newWords || d.reviews) ? 1 : 0) }), { n: 0, r: 0, active: 0 });
   const thisW = week(0), lastW = week(-7);
 
@@ -39,7 +57,13 @@ export default function Stats() {
 
   return (
     <div className="screen">
-      <h1>{t('İstatistik')}</h1>
+      <header className="top">
+        <div><div className="eyebrow">{t('Gelişimin')}</div><h1>{t('İstatistik')}</h1></div>
+        <div className="seg seg-sm" role="tablist" aria-label={t('Dönem')}>
+          {([['week', t('Hafta')], ['month', t('Ay')], ['all', t('Tümü')]] as [Period, string][]).map(([k, l]) =>
+            <button key={k} role="tab" aria-selected={period === k} className={period === k ? 'on' : ''} onClick={() => setPeriod(k)}>{l}</button>)}
+        </div>
+      </header>
       <section className="grid2">
         <Tile n={learned} l={t('Öğrenilen toplam')} icon={mdiBookOpenVariant} c="violet" />
         <Tile n={prog.length} l={t('Karşılaşılan kelime')} icon={mdiEyeOutline} c="blue" />
@@ -55,16 +79,16 @@ export default function Stats() {
       </section>
 
       <section className="card">
-        <h2>{t('Günlük öğrenme (son 14 gün)')}</h2>
-        <svg className="chart" viewBox="0 0 280 130" role="img" aria-label={t('Son 14 günün yeni kelime ve tekrar sayıları')}>
-          {last14.map((k, i) => {
-            const d = s.days[k]; const n = d?.newWords ?? 0, r = d?.reviews ?? 0;
-            const hn = n / max * 100, hr = r / max * 100; const x = i * 20 + 3;
-            return <g key={k}>
-              <title>{t('{k}: {n} yeni, {r} tekrar', { k, n, r })}</title>
-              <rect x={x} y={110 - hn - hr} width={14} height={hn + hr} rx={4} className="bar-track" />
-              <rect x={x} y={110 - hn} width={14} height={hn} rx={hn > 4 ? 4 : 1} className={i === 13 ? 'bar-new today' : 'bar-new'} />
-              {(i % 2 === 1 || i === 13) && <text x={x + 7} y={124} textAnchor="middle" className="axis">{i === 13 ? t('Bugün') : formatDayShort(k)}</text>}
+        <div className="row between chart-head"><h2>{period === 'all' ? t('Haftalık öğrenme') : t('Günlük öğrenme')}</h2><span className="muted small">{t('{n} yeni · {r} tekrar', { n: sumN, r: sumR })}</span></div>
+        <svg className="chart" viewBox="0 0 280 130" role="img" aria-label={t('Seçilen dönemdeki yeni kelime ve tekrar sayıları')}>
+          {buckets.map((bk, i) => {
+            const hn = bk.n / max * 100, hr = bk.r / max * 100; const x = i * slot + (slot - bw) / 2;
+            const last = i === buckets.length - 1;
+            return <g key={bk.k}>
+              <title>{t('{k}: {n} yeni, {r} tekrar', { k: bk.k, n: bk.n, r: bk.r })}</title>
+              <rect x={x} y={110 - hn - hr} width={bw} height={hn + hr} rx={Math.min(4, bw / 3)} className="bar-track" />
+              <rect x={x} y={110 - hn} width={bw} height={hn} rx={hn > 4 ? Math.min(4, bw / 3) : 1} className={last ? 'bar-new today' : 'bar-new'} />
+              {(last || (buckets.length - 1 - i) % labelEvery === 0) && <text x={last && period !== 'week' ? x + bw : x + bw / 2} y={124} textAnchor={last && period !== 'week' ? 'end' : 'middle'} className="axis">{bk.label}</text>}
             </g>;
           })}
           <line x1="0" x2="280" y1="110.5" y2="110.5" className="baseline" />
@@ -90,10 +114,11 @@ export default function Stats() {
       </section>
 
       <section className="card">
-        <h2>{t('Kelime durumları')}</h2>
-        {[[t('Öğrenildi'), learned, 'learned'], [t('Öğreniliyor'), learning, 'learning'], [t('Zorlanıyorum'), hard, 'hard']].map(([l, n, c]) => (
-          <div key={c as string} className="status-row"><span className={`badge ${c}`}>{l}</span><ProgressBar value={prog.length ? (n as number) / prog.length : 0} label={l as string} /><b>{n}</b></div>
-        ))}
+        <div className="row between"><h2>{t('Kelime ustalığı')}</h2><span className="muted small">{t('{n} / {t} kelime görüldü', { n: prog.length.toLocaleString(locale()), t: WORDS.length.toLocaleString(locale()) })}</span></div>
+        <div className="mastery" role="img" aria-label={t('Kelime ustalığı')}>
+          {mastery.filter(m => m.n > 0 && m.c !== 'new').map(m => <i key={m.c} className={`m-${m.c}`} style={{ flexGrow: m.n }} title={`${m.l}: ${m.n}`} />)}
+        </div>
+        <div className="m-legend">{mastery.map(m => <span key={m.c}><i className={`m-${m.c}`} />{m.l}<b>{m.n}</b></span>)}</div>
       </section>
 
       <section className="card">
@@ -107,4 +132,6 @@ export default function Stats() {
   );
 }
 const HEAT_WEEKS = 18;
+type Period = 'week' | 'month' | 'all';
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5);
 function Tile({ n, l, icon, c }: { n: number | string; l: string; icon: string; c: string }) { return <div className="tile"><span className={`st-ic ${c}`}><Icon path={icon} size={20} /></span><b>{n}</b><span>{l}</span></div>; }
