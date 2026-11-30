@@ -1,7 +1,7 @@
 import { mdiArrowRight, mdiArrowLeft, mdiPartyPopper, mdiLockOutline } from '@mdi/js';
 import { useEffect, useState, type ReactNode } from 'react';
 import DayList from '../components/DayList';
-import { FocusPicker, Icon, ProgressBar, WordCard } from '../components/ui';
+import { FocusPicker, Icon, Segments, WordCard } from '../components/ui';
 import { catName, WORD_BY_ID } from '../lib/data';
 import { t } from '../lib/i18n';
 import { ensurePlan, extendPlan, generalStatus, markSeen, setFocusCat, todayNewCount, unseenOrdered, useApp, type LearnedDay } from '../lib/store';
@@ -79,9 +79,9 @@ function LearnToday({ startTodayTest, startGeneral, seg }: { startTodayTest: () 
 
   return (
     <div className="screen learn">
-      <div className="row between"><h1>{t('Öğren')}</h1><span className="muted">{position} / {ids.length}</span></div>
+      <h1>{t('Öğren')}</h1>
       {seg}
-      <ProgressBar value={(firstUnseen === -1 ? ids.length : firstUnseen) / Math.max(1, ids.length)} label={t('Bugünkü kelimeler')} />
+      <div className="progress-row"><Segments total={ids.length} done={firstUnseen === -1 ? ids.length : firstUnseen} label={t('Bugünkü kelimeler')} /><span className="count">{position}/{ids.length}</span></div>
       {s.settings.focusCat && <div className="muted small">{t('Kategori: {c}', { c: catName(s.settings.focusCat) })}</div>}
       <div className="fade" key={word.id}><WordCard word={word} autoplay /></div>
       <div className="row gap bottom-actions">

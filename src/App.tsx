@@ -1,4 +1,4 @@
-import { mdiHomeOutline, mdiBookOpenPageVariantOutline, mdiRepeat, mdiFormatListBulleted, mdiChartBar } from '@mdi/js';
+import { mdiHomeVariant, mdiCards, mdiRepeat, mdiBookshelf, mdiChartBox } from '@mdi/js';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from './components/ui';
 import { dayKey } from './lib/date';
@@ -15,8 +15,8 @@ import { t } from './lib/i18n';
 
 export type Tab = 'home' | 'learn' | 'review' | 'words' | 'stats';
 const TABS: [Tab, string, string][] = [
-  ['home', 'Ana Sayfa', mdiHomeOutline], ['learn', 'Öğren', mdiBookOpenPageVariantOutline], ['review', 'Tekrar', mdiRepeat],
-  ['words', 'Kelimelerim', mdiFormatListBulleted], ['stats', 'İstatistik', mdiChartBar],
+  ['home', 'Ana Sayfa', mdiHomeVariant], ['learn', 'Öğren', mdiCards], ['review', 'Tekrar', mdiRepeat],
+  ['words', 'Kelimelerim', mdiBookshelf], ['stats', 'İstatistik', mdiChartBox],
 ];
 const readHash = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.some(t => t[0] === h) ? h : 'home'; };
 
@@ -77,7 +77,7 @@ export default function App() {
       <nav className="tabbar" aria-label={t('Ana menü')}>
         {TABS.map(([tb, label, icon]) => (
           <button key={tb} className={tab === tb ? 'on' : ''} aria-current={tab === tb ? 'page' : undefined} onClick={() => go(tb)}>
-            <Icon path={icon} size={24} /><span>{t(label)}</span>
+            <span className="ti"><Icon path={icon} size={22} /></span><span>{t(label)}</span>
           </button>
         ))}
       </nav>
